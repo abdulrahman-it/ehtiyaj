@@ -79,7 +79,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($safeMessage, 'danger');
         }
     }if ($action === 'report') {
-        if (trim(input_string('reason')) === '') {
+        $reason = trim(input_string('reason'));
+        if ($reason === '') {
             flash('سبب البلاغ مطلوب.', 'danger');
         } else {
             try {
@@ -87,8 +88,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!lock_active_student((int)me()['id'])) {
                     throw new RuntimeException('الحساب لم يعد نشطًا.');
                 }
+                $dupStmt = $pdo->prepare("SELECT id FROM conversation_reports WHERE conversation_id=? AND reporter_id=? AND status='open' LIMIT 1 FOR UPDATE");
+                $dupStmt->execute([$id, me()['id']]);
+                if ($dupStmt->fetchColumn()) {
+                    throw new RuntimeException('لديك بلاغ مفتوح قيد المراجعة لهذه المحادثة بالفعل.');
+                }
                 // Store the report and notify active admins together; report access does not grant admin send permission.
-                $pdo->prepare('INSERT INTO conversation_reports(conversation_id,reporter_id,reason) VALUES(?,?,?)')->execute([$id,me()['id'],trim(input_string('reason'))]);
+                $pdo->prepare('INSERT INTO conversation_reports(conversation_id,reporter_id,reason) VALUES(?,?,?)')->execute([$id,me()['id'],$reason]);
                 foreach ($pdo->query("SELECT id FROM users WHERE role='admin' AND status='active'") as $a) {
                     notify((int)$a['id'], 'new_report', 'بلاغ جديد', 'ورد بلاغ يحتاج إلى مراجعة.', '/admin/reports.php');
                 }
@@ -98,8 +104,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 }
-                error_log('[Ehtiyaj] Conversation report failed: '.$exception->getMessage());
-                flash('تعذر إرسال البلاغ. لم تُحفظ العملية.', 'danger');
+                if (!($exception instanceof RuntimeException) || $exception instanceof PDOException) {
+                    error_log('[Ehtiyaj] Conversation report failed: '.$exception->getMessage());
+                }
+                $safeReportMsg = ($exception instanceof RuntimeException && !($exception instanceof PDOException))
+                    ? $exception->getMessage()
+                    : 'تعذر إرسال البلاغ. لم تُحفظ العملية.';
+                flash($safeReportMsg, 'danger');
             }
         }
     }$redirectParams = ['id' => $id] + $back['forward'];
@@ -124,4 +135,8 @@ header_ui('المحادثة');?><form method="post" data-read-receipt><input typ
     echo 'البريد: '.e($o['email']).' · ';
 }if ($o['phone_visibility'] === 'accepted_only') {
     echo 'الهاتف: '.e($o['phone']);
-}?></small><?php }?></section><p class="text-secondary"><small>عند فتح المحادثة، يحاول الموقع تعليم الرسائل الواردة كمقروءة. يمكنك استخدام زر التعليم عند تعطيل JavaScript.</small></p><?= pagination_ui($messagePagination, 'الرسائل') ?><div class="card p-3 mb-3 chat-messages"><div class="d-flex flex-column gap-3"><?php $messageDisplayUserId = $messages ? (me()['id'] ?? null) : null; foreach ($messages as $msg) {?><div class="message <?=$msg['sender_id'] == $messageDisplayUserId ? 'mine' : ''?>"><div><?=nl2br(e($msg['body'] ?? ''))?></div><?php if ($msg['image_path'] && me()['status'] === 'active') {?><img class="message-image" src="<?=e(app_url('chat/image.php?message_id=' . (int)$msg['id']))?>" alt="صورة مرفقة" loading="lazy"><?php } elseif ($msg['image_path']) {?><small class="text-secondary">مرفق الصورة غير متاح للحساب الموقوف.</small><?php }?><small class="d-block text-secondary mt-1"><?=e($msg['created_at'])?></small></div><?php }if (!$messages) {?><div class="chat-empty-state"><i class="bi bi-chat-heart"></i><strong><?= $can ? 'ابدأ التواصل بشأن هذه المساعدة' : 'لا توجد رسائل في هذه المحادثة' ?></strong><span>كل رسالة هنا مرتبطة بطلب «<?=e($c['title'])?>» مع <?=e($o['full_name'])?>.</span></div><?php }?></div></div><?= pagination_ui($messagePagination, 'الرسائل') ?><?php if ($can) {?><div class="card p-3 mb-3 chat-composer"><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="send"><label class="visually-hidden" for="chat-message-body">رسالتك بشأن <?=e($c['title'])?></label><textarea id="chat-message-body" name="body" class="form-control mb-2" rows="3" maxlength="3000" placeholder="اكتب رسالتك إلى <?=e($o['full_name'])?> بشأن هذه المساعدة"></textarea><div class="d-flex gap-2"><input id="message-image" type="file" name="image" class="form-control" accept="image/jpeg,image/png,image/webp" data-image-preview="message-image-preview" aria-label="إرفاق صورة للرسالة"><button class="btn btn-primary"><i class="bi bi-send"></i> إرسال الرسالة</button></div><div id="message-image-preview" class="image-preview-grid mt-2" aria-live="polite"></div></form></div><?php } else { ?><div class="card chat-readonly-composer" role="status"><span><i class="bi bi-lock" aria-hidden="true"></i> <?php if ($c['status'] === 'read_only' && $c['read_only_reason'] === 'report'): ?>تم إغلاق هذه المحادثة بواسطة الإدارة، ولا يمكن إرسال رسائل جديدة.<?php else: ?>هذه المحادثة للقراءة فقط حاليًا. يمكنك مراجعة الرسائل السابقة أعلاه.<?php endif; ?></span></div><?php }?><?php if (me()['status'] === 'active') {?><div class="card p-3 chat-report"><details><summary class="text-danger">الإبلاغ عن مشكلة</summary><form method="post" class="mt-3"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="report"><textarea name="reason" class="form-control mb-2" required aria-label="سبب الإبلاغ" placeholder="اشرح المشكلة"></textarea><button class="btn btn-outline-danger">إرسال البلاغ</button></form></details></div><?php }?><?php footer_ui();?>
+}?></small><?php }?></section><p class="text-secondary"><small>عند فتح المحادثة، يحاول الموقع تعليم الرسائل الواردة كمقروءة. يمكنك استخدام زر التعليم عند تعطيل JavaScript.</small></p><?= pagination_ui($messagePagination, 'الرسائل') ?><div class="card p-3 mb-3 chat-messages"><div class="d-flex flex-column gap-3"><?php $messageDisplayUserId = $messages ? (me()['id'] ?? null) : null; foreach ($messages as $msg) {?><div class="message <?=$msg['sender_id'] == $messageDisplayUserId ? 'mine' : ''?>"><div><?=nl2br(e($msg['body'] ?? ''))?></div><?php if ($msg['image_path'] && me()['status'] === 'active') {?><img class="message-image" src="<?=e(app_url('chat/image.php?message_id=' . (int)$msg['id']))?>" alt="صورة مرفقة" loading="lazy"><?php } elseif ($msg['image_path']) {?><small class="text-secondary">مرفق الصورة غير متاح للحساب الموقوف.</small><?php }?><small class="d-block text-secondary mt-1"><?=e($msg['created_at'])?></small></div><?php }if (!$messages) {?><div class="chat-empty-state"><i class="bi bi-chat-heart"></i><strong><?= $can ? 'ابدأ التواصل بشأن هذه المساعدة' : 'لا توجد رسائل في هذه المحادثة' ?></strong><span>كل رسالة هنا مرتبطة بطلب «<?=e($c['title'])?>» مع <?=e($o['full_name'])?>.</span></div><?php }?></div></div><?= pagination_ui($messagePagination, 'الرسائل') ?><?php if ($can) {?><div class="card p-3 mb-3 chat-composer"><form method="post" enctype="multipart/form-data"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="send"><label class="visually-hidden" for="chat-message-body">رسالتك بشأن <?=e($c['title'])?></label><textarea id="chat-message-body" name="body" class="form-control mb-2" rows="3" maxlength="3000" placeholder="اكتب رسالتك إلى <?=e($o['full_name'])?> بشأن هذه المساعدة"></textarea><div class="d-flex gap-2"><input id="message-image" type="file" name="image" class="form-control" accept="image/jpeg,image/png,image/webp" data-image-preview="message-image-preview" aria-label="إرفاق صورة للرسالة"><button class="btn btn-primary"><i class="bi bi-send"></i> إرسال الرسالة</button></div><div id="message-image-preview" class="image-preview-grid mt-2" aria-live="polite"></div></form></div><?php } else { ?><div class="card chat-readonly-composer" role="status"><span><i class="bi bi-lock" aria-hidden="true"></i> <?php if ($c['status'] === 'read_only' && $c['read_only_reason'] === 'report'): ?>تم إغلاق هذه المحادثة بواسطة الإدارة، ولا يمكن إرسال رسائل جديدة.<?php else: ?>هذه المحادثة للقراءة فقط حاليًا. يمكنك مراجعة الرسائل السابقة أعلاه.<?php endif; ?></span></div><?php }?><?php if (me()['status'] === 'active') {
+    $openReportStmt = $pdo->prepare("SELECT id, created_at FROM conversation_reports WHERE conversation_id=? AND reporter_id=? AND status='open' ORDER BY id DESC LIMIT 1");
+    $openReportStmt->execute([$id, me()['id']]);
+    $openReport = $openReportStmt->fetch();
+    ?><div class="card p-3 chat-report"><?php if ($openReport): ?><div class="alert alert-info mb-0" role="status"><i class="bi bi-flag" aria-hidden="true"></i> لديك بلاغ مفتوح قيد المراجعة لهذه المحادثة (البلاغ #<?= (int)$openReport['id'] ?>). لا يمكنك إرسال بلاغ جديد لنفس المحادثة حتى يتم إغلاق البلاغ الحالي.</div><?php else: ?><details><summary class="text-danger">الإبلاغ عن مشكلة</summary><form method="post" class="mt-3"><input type="hidden" name="csrf" value="<?=e(csrf())?>"><input type="hidden" name="action" value="report"><textarea name="reason" class="form-control mb-2" required aria-label="سبب الإبلاغ" placeholder="اشرح المشكلة"></textarea><button class="btn btn-outline-danger">إرسال البلاغ</button></form></details><?php endif; ?></div><?php }?><?php footer_ui();?>

@@ -8122,18 +8122,21 @@ main .landing-hero {
 
 .landing-examples-section,
 .landing-steps-section,
+.landing-benefits-section,
 .landing-latest-section {
     margin-block-end: 3.7rem;
 }
 
 .landing-examples-section .section-intro,
 .landing-steps-section .section-intro,
+.landing-benefits-section .section-intro,
 .landing-latest-section .section-intro {
     margin-bottom: 1.45rem;
 }
 
 .landing-examples-section .section-intro h2,
 .landing-steps-section .section-intro h2,
+.landing-benefits-section .section-intro h2,
 .landing-latest-section .section-intro h2 {
     font-size: clamp(1.45rem, 2.7vw, 1.8rem);
     line-height: 1.45;
@@ -8143,165 +8146,439 @@ main .landing-hero {
     row-gap: 1rem !important;
 }
 
-main .landing-example-card {
+.landing-examples-section .landing-example-card {
     min-height: 104px;
     justify-content: center;
-    border: 1px solid #e3eceb;
+    border: 1px solid #dcebe7;
     border-radius: 18px;
-    background: linear-gradient(145deg, #fff, #fbfefd);
-    box-shadow: 0 5px 16px rgba(16, 42, 67, .045);
-    transition: transform var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard), background-color var(--motion-standard);
+    background: linear-gradient(150deg, #ffffff 0%, var(--primary-pale) 100%);
+    box-shadow: 0 5px 18px rgba(16, 42, 67, .045);
+    transition: transform var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard), background var(--motion-standard);
 }
 
-.landing-example-card>span {
+.landing-examples-section .landing-example-list>li:nth-child(2n) .landing-example-card {
+    background: linear-gradient(150deg, #ffffff 0%, var(--background) 100%);
+}
+
+.landing-examples-section .landing-example-list>li:nth-child(3n) .landing-example-card {
+    background: linear-gradient(150deg, #ffffff 0%, var(--primary-soft-alt) 100%);
+}
+
+.landing-examples-section .landing-example-card>span {
     min-width: 0;
-    color: #314b5a;
+    color: var(--secondary);
     font-size: .96rem;
     font-weight: 700;
     line-height: 1.8;
+    transition: color var(--motion-standard);
 }
 
-.landing-example-icon {
+.landing-examples-section .landing-example-icon {
     display: grid;
     width: 44px;
     height: 44px;
     flex: 0 0 44px;
     place-items: center;
-    border: 1px solid #d9eee7;
+    border: 1px solid #d4ece4;
     border-radius: 14px;
-    background: #edf8f4;
+    background: linear-gradient(145deg, #edf8f4, #ddf2eb);
     color: var(--primary-dark);
     font-size: 1.12rem;
-    transition: transform var(--motion-standard), background-color var(--motion-standard), color var(--motion-standard);
+    transition: transform var(--motion-standard), background var(--motion-standard), border-color var(--motion-standard), color var(--motion-standard), box-shadow var(--motion-standard);
 }
 
-.landing-example-card:hover {
+.landing-examples-section .landing-example-card:hover {
     transform: translateY(-4px);
-    border-color: #c4e5da;
-    background: #fff;
-    box-shadow: 0 13px 28px rgba(16, 88, 78, .1);
+    border-color: #bfe4d9;
+    background: linear-gradient(150deg, #ffffff 0%, var(--primary-soft) 100%);
+    box-shadow: 0 14px 28px rgba(16, 88, 78, .1);
 }
 
-.landing-example-card:hover .landing-example-icon {
+.landing-examples-section .landing-example-card:hover>span {
+    color: var(--primary-dark);
+}
+
+.landing-examples-section .landing-example-card:hover .landing-example-icon {
     transform: scale(1.06);
-    background: var(--primary);
+    border-color: var(--primary);
+    background: linear-gradient(145deg, var(--primary), var(--primary-dark));
     color: #fff;
+    box-shadow: 0 8px 18px rgba(21, 155, 136, .22);
 }
 
-.landing-example-card:active {
+.landing-examples-section .landing-example-card:active {
     transform: translateY(-1px) scale(.99);
     box-shadow: 0 5px 13px rgba(16, 88, 78, .09);
+}
+
+.how-journey-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .75rem 1.15rem;
+    margin-bottom: 1.25rem;
+    border: 1px solid #d9ece6;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #f3faf8 0%, #ffffff 100%);
+    box-shadow: 0 4px 14px rgba(16, 42, 67, .035);
+}
+
+.journey-node {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    flex: 0 0 auto;
+    padding: .35rem .75rem;
+    border: 1px solid #d7ece5;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--secondary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.journey-node i {
+    color: var(--primary-dark);
+    font-size: .9rem;
+}
+
+.journey-node.is-active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+}
+
+.journey-line {
+    flex: 1 1 auto;
+    height: 2px;
+    min-width: 16px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, rgba(21, 155, 136, .18), rgba(21, 155, 136, .55));
+}
+
+.landing-steps-section .how-journey-bar .journey-node {
+    transition: transform var(--motion-fast), border-color var(--motion-fast), background-color var(--motion-fast);
+}
+
+.landing-steps-section .how-journey-bar .journey-node:hover {
+    transform: translateY(-1px);
+    border-color: var(--primary-light);
 }
 
 .landing-steps-section .how-steps {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.15rem;
 }
 
 .landing-steps-section .how-step {
     position: relative;
     display: flex;
     min-width: 0;
-    min-height: 250px;
+    min-height: 290px;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem 1.2rem;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 1.35rem 1.2rem;
     border: 1px solid #e2eceb;
-    border-top: 3px solid #cce9e1;
+    border-top: 3px solid #bfe6db;
     border-radius: 18px;
-    background: linear-gradient(160deg, #fff 0%, #fbfefd 100%);
-    box-shadow: 0 5px 18px rgba(16, 42, 67, .045);
-    text-align: center;
-    transition: transform var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard);
+    background: linear-gradient(165deg, #ffffff 0%, #f7fcfa 100%);
+    box-shadow: 0 6px 20px rgba(16, 42, 67, .045);
+    text-align: start;
+    transition: transform var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard), background var(--motion-standard);
+}
+
+.landing-steps-section .how-step:nth-child(1) {
+    border-top-color: #9cdbd0;
+    background: linear-gradient(165deg, #ffffff 0%, var(--primary-pale) 100%);
+}
+
+.landing-steps-section .how-step:nth-child(2) {
+    border-top-color: var(--accent);
+    background: linear-gradient(165deg, #ffffff 0%, var(--primary-soft-alt) 100%);
+}
+
+.landing-steps-section .how-step:nth-child(3) {
+    border-top-color: #9bc5d9;
+    background: linear-gradient(165deg, #ffffff 0%, #f2f7fa 100%);
+}
+
+.landing-steps-section .how-step:nth-child(4) {
+    border-top-color: #86cdb8;
+    background: linear-gradient(165deg, #ffffff 0%, var(--primary-soft) 100%);
+}
+
+.landing-steps-section .how-step:nth-child(3) .step-icon {
+    border-color: #cfe3ef;
+    background: linear-gradient(145deg, var(--info-soft), #dcecf7);
+    color: var(--secondary-light);
+}
+
+.landing-steps-section .how-step:nth-child(4) .step-icon {
+    border-color: #cbe9dc;
+    background: linear-gradient(145deg, var(--success-soft), #d7f0e4);
+    color: var(--success);
 }
 
 .landing-steps-section .how-step:not(:last-child)::after {
     position: absolute;
     z-index: 1;
-    top: 42px;
-    inset-inline-end: -1.05rem;
-    width: 1.1rem;
+    top: 56px;
+    inset-inline-end: -1.2rem;
+    width: 1.25rem;
     height: 2px;
-    background: #9bd6c8;
+    background: linear-gradient(90deg, #77d8c5, #159b88);
     content: "";
 }
 
+.landing-steps-section .step-head {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
 .landing-steps-section .step-number {
-    position: absolute;
-    top: 1rem;
-    inset-inline-start: 1rem;
+    position: static;
     display: grid;
     width: 34px;
     height: 34px;
+    flex: 0 0 34px;
     place-items: center;
-    border: 1px solid #d9eee7;
+    border: 1px solid var(--primary);
     border-radius: 11px;
-    background: #eff8f5;
-    color: var(--primary-dark);
-    font-size: .76rem;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    box-shadow: 0 4px 10px rgba(21, 155, 136, .18);
+    color: #fff;
+    font-size: .78rem;
     font-weight: 800;
+    transition: background var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard), transform var(--motion-fast);
+}
+
+.landing-steps-section .step-label {
+    padding: .18rem .58rem;
+    border-radius: 999px;
+    background: var(--primary-pale);
+    color: var(--primary-dark);
+    font-size: .72rem;
+    font-weight: 700;
+    transition: background-color var(--motion-standard), color var(--motion-standard);
 }
 
 .landing-steps-section .step-icon {
     display: grid;
-    width: 58px;
-    height: 58px;
+    width: 54px;
+    height: 54px;
     place-items: center;
     margin-bottom: .95rem;
-    border: 1px solid #d8eee7;
-    border-radius: 18px;
-    background: #edf8f4;
+    border: 1px solid #d4ece4;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #edf8f4, #dff3ec);
     color: var(--primary-dark);
-    font-size: 1.35rem;
-    transition: transform var(--motion-standard), background-color var(--motion-standard), color var(--motion-standard);
+    font-size: 1.32rem;
+    transition: transform var(--motion-standard), background var(--motion-standard), border-color var(--motion-standard), color var(--motion-standard), box-shadow var(--motion-standard);
 }
 
 .landing-steps-section .how-step h3 {
-    margin: 0 0 .4rem;
+    margin: 0 0 .48rem;
     color: var(--navy);
-    font-size: 1.06rem;
+    font-size: 1.04rem;
     font-weight: 800;
+    line-height: 1.45;
+    transition: color var(--motion-standard);
 }
 
 .landing-steps-section .how-step p {
-    max-width: 270px;
-    margin: 0;
+    max-width: none;
+    margin: 0 0 1rem;
     color: var(--muted);
-    font-size: .84rem;
-    line-height: 1.85;
+    font-size: .85rem;
+    line-height: 1.8;
+}
+
+.landing-steps-section .step-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-top: auto;
+}
+
+.landing-steps-section .step-tags span {
+    padding: .2rem .55rem;
+    border: 1px solid #e2eceb;
+    border-radius: 8px;
+    background: #f8fbfb;
+    color: #466171;
+    font-size: .72rem;
+    font-weight: 600;
+    transition: border-color var(--motion-standard), background-color var(--motion-standard), color var(--motion-standard);
 }
 
 .landing-steps-section .how-step:hover {
-    transform: translateY(-4px);
-    border-color: #c5e5dc;
+    transform: translateY(-5px);
+    border-color: #bfe4d9;
     border-top-color: var(--primary);
-    box-shadow: 0 13px 28px rgba(16, 88, 78, .085);
+    background: linear-gradient(165deg, #ffffff 0%, #eef9f5 100%);
+    box-shadow: 0 16px 32px rgba(16, 88, 78, .11);
+}
+
+.landing-steps-section .how-step:hover .step-number {
+    border-color: var(--primary-dark);
+    background: var(--primary-dark);
+    box-shadow: 0 6px 14px rgba(16, 123, 109, .24);
+    transform: scale(1.05);
+}
+
+.landing-steps-section .how-step:hover .step-label {
+    background: #dff3ec;
 }
 
 .landing-steps-section .how-step:hover .step-icon {
-    transform: translateY(-2px);
-    background: var(--primary);
+    transform: translateY(-2px) scale(1.06);
+    border-color: var(--primary);
+    background: linear-gradient(145deg, var(--primary), var(--primary-dark));
     color: #fff;
+    box-shadow: 0 8px 18px rgba(21, 155, 136, .24);
+}
+
+.landing-steps-section .how-step:hover h3 {
+    color: var(--primary-dark);
+}
+
+.landing-steps-section .how-step:hover .step-tags span {
+    border-color: #cfe8e0;
+    background: var(--primary-pale);
+    color: var(--primary-dark);
 }
 
 .landing-steps-section .how-step:active {
     transform: translateY(-1px);
 }
 
+.landing-benefits-section .landing-benefits-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.15rem;
+}
+
+.landing-benefits-section .landing-benefit-card {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: .95rem;
+    padding: 1.35rem 1.25rem;
+    border: 1px solid #e2eceb;
+    border-top: 3px solid #bfe6db;
+    border-radius: 18px;
+    background: linear-gradient(155deg, #ffffff 0%, var(--primary-pale) 100%);
+    box-shadow: 0 5px 18px rgba(16, 42, 67, .04);
+    transition: transform var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard), background var(--motion-standard);
+}
+
+.landing-benefits-section .landing-benefit-card:nth-child(2) {
+    border-top-color: #9bc5d9;
+    background: linear-gradient(155deg, #ffffff 0%, #f2f7fa 100%);
+}
+
+.landing-benefits-section .landing-benefit-card:nth-child(3) {
+    border-top-color: var(--accent);
+    background: linear-gradient(155deg, #ffffff 0%, var(--primary-soft-alt) 100%);
+}
+
+.landing-benefits-section .landing-benefit-card:hover {
+    transform: translateY(-4px);
+    border-color: #bfe4d9;
+    border-top-color: var(--primary);
+    background: linear-gradient(155deg, #ffffff 0%, var(--primary-soft) 100%);
+    box-shadow: 0 14px 28px rgba(16, 88, 78, .09);
+}
+
+.landing-benefits-section .benefit-icon {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    place-items: center;
+    border: 1px solid #d4ece4;
+    border-radius: 14px;
+    background: linear-gradient(145deg, var(--primary-soft), #ddf2eb);
+    color: var(--primary-dark);
+    font-size: 1.25rem;
+    transition: background var(--motion-standard), border-color var(--motion-standard), color var(--motion-standard), transform var(--motion-standard), box-shadow var(--motion-standard);
+}
+
+.landing-benefits-section .landing-benefit-card:hover .benefit-icon {
+    border-color: var(--primary);
+    background: linear-gradient(145deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    transform: scale(1.06);
+    box-shadow: 0 8px 18px rgba(21, 155, 136, .22);
+}
+
+.landing-benefits-section .benefit-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.landing-benefits-section .benefit-copy h3 {
+    margin: 0 0 .35rem;
+    color: var(--navy);
+    font-size: 1.02rem;
+    font-weight: 800;
+    line-height: 1.45;
+    transition: color var(--motion-standard);
+}
+
+.landing-benefits-section .landing-benefit-card:hover .benefit-copy h3 {
+    color: var(--primary-dark);
+}
+
+.landing-benefits-section .benefit-copy p {
+    margin: 0;
+    color: var(--muted);
+    font-size: .86rem;
+    line-height: 1.75;
+}
+
 .landing-cta {
     gap: 1.5rem;
-    border-color: #d7e9e3;
+    border: 1px solid #d4ebe4;
+    border-inline-start: 4px solid var(--primary);
     border-radius: 20px;
-    background: linear-gradient(120deg, #fff 0%, #f0f8f5 100%);
-    box-shadow: 0 8px 24px rgba(16, 42, 67, .05);
+    background: linear-gradient(125deg, #ffffff 0%, var(--primary-pale) 55%, var(--primary-soft) 100%);
+    box-shadow: 0 8px 24px rgba(16, 42, 67, .055);
+    transition: transform var(--motion-standard), border-color var(--motion-standard), box-shadow var(--motion-standard);
+}
+
+.landing-cta:hover {
+    transform: translateY(-3px);
+    border-color: #b6dfd2;
+    box-shadow: 0 16px 34px rgba(16, 88, 78, .1);
+}
+
+.landing-cta .section-kicker {
+    display: inline-block;
+    margin-bottom: .35rem;
+    color: var(--primary-dark);
 }
 
 .landing-cta h2 {
     color: var(--navy);
     line-height: 1.45;
+    transition: color var(--motion-standard);
+}
+
+.landing-cta:hover h2 {
+    color: var(--primary-dark);
+}
+
+.landing-cta p {
+    color: var(--muted);
 }
 
 .landing-cta>div {
@@ -8312,16 +8589,89 @@ main .landing-example-card {
     flex: 0 0 auto;
     border-radius: 12px;
     font-weight: 800;
-    transition: transform var(--motion-fast), box-shadow var(--motion-fast);
+    transition: background-color var(--motion-standard), border-color var(--motion-standard), color var(--motion-standard), transform var(--motion-fast), box-shadow var(--motion-standard);
+}
+
+.landing-cta .btn:hover {
+    background-color: var(--primary-dark);
+    border-color: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(16, 123, 109, .24);
+}
+
+.landing-cta .btn i {
+    display: inline-block;
+    transition: transform var(--motion-fast);
+}
+
+.landing-cta .btn:hover i {
+    transform: translateX(-3px);
 }
 
 html.landing-reveal-enabled .landing-reveal {
     opacity: 0;
-    transition: opacity 480ms ease;
+    transform: translateY(14px);
+    transition: opacity 480ms ease, transform 480ms ease;
 }
 
 html.landing-reveal-enabled .landing-reveal.is-visible {
+    opacity: 1;
     transform: translateY(0);
+}
+
+html.landing-reveal-enabled .landing-steps-section .how-step,
+html.landing-reveal-enabled .landing-benefits-section .landing-benefit-card {
+    opacity: 0;
+    transform: translateY(16px);
+}
+
+html.landing-reveal-enabled .landing-steps-section.is-visible .how-step,
+html.landing-reveal-enabled .landing-benefits-section.is-visible .landing-benefit-card {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+html.landing-reveal-enabled .landing-steps-section.is-visible .how-step:nth-child(1),
+html.landing-reveal-enabled .landing-benefits-section.is-visible .landing-benefit-card:nth-child(1) {
+    transition-delay: 50ms;
+}
+
+html.landing-reveal-enabled .landing-steps-section.is-visible .how-step:nth-child(2),
+html.landing-reveal-enabled .landing-benefits-section.is-visible .landing-benefit-card:nth-child(2) {
+    transition-delay: 120ms;
+}
+
+html.landing-reveal-enabled .landing-steps-section.is-visible .how-step:nth-child(3),
+html.landing-reveal-enabled .landing-benefits-section.is-visible .landing-benefit-card:nth-child(3) {
+    transition-delay: 190ms;
+}
+
+html.landing-reveal-enabled .landing-steps-section.is-visible .how-step:nth-child(4) {
+    transition-delay: 260ms;
+}
+
+html.landing-reveal-enabled .landing-steps-section.is-visible .how-step:hover,
+html.landing-reveal-enabled .landing-benefits-section.is-visible .landing-benefit-card:hover {
+    transition-delay: 0ms;
+}
+
+@media (max-width: 1024px) {
+    .landing-steps-section .how-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .landing-steps-section .how-step:not(:last-child)::after {
+        display: none;
+    }
+
+    .landing-benefits-section .landing-benefits-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+
+    .landing-benefits-section .landing-benefit-card:last-child {
+        grid-column: 1 / -1;
+    }
 }
 
 @media (max-width: 760px) {
@@ -8349,7 +8699,52 @@ html.landing-reveal-enabled .landing-reveal.is-visible {
 
     .landing-steps-section .how-steps {
         grid-template-columns: minmax(0, 1fr);
-        gap: .8rem;
+        gap: .85rem;
+    }
+
+    .landing-benefits-section {
+        margin-block-end: 2.75rem;
+    }
+
+    .landing-benefits-section .section-intro {
+        margin-bottom: 1.15rem;
+    }
+
+    .landing-benefits-section .landing-benefits-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .85rem;
+    }
+
+    .landing-benefits-section .landing-benefit-card:last-child {
+        grid-column: auto;
+    }
+
+    .landing-benefits-section .landing-benefit-card {
+        width: 100%;
+        padding: 1.1rem 1rem;
+        gap: .85rem;
+        border-radius: 16px;
+    }
+
+    .landing-benefits-section .benefit-icon {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        border-radius: 12px;
+        font-size: 1.15rem;
+    }
+
+    .landing-benefits-section .benefit-copy h3 {
+        font-size: .98rem;
+    }
+
+    .landing-benefits-section .benefit-copy p {
+        font-size: .86rem;
+        line-height: 1.75;
+    }
+
+    .how-journey-bar {
+        display: none;
     }
 
     .landing-steps-section .how-step,
@@ -8415,6 +8810,26 @@ html.landing-reveal-enabled .landing-reveal.is-visible {
         flex-basis: 40px;
     }
 
+    .landing-benefits-section .landing-benefit-card {
+        padding: 1rem .9rem;
+        gap: .75rem;
+    }
+
+    .landing-benefits-section .benefit-icon {
+        width: 40px;
+        height: 40px;
+        flex-basis: 40px;
+        font-size: 1.08rem;
+    }
+
+    .landing-benefits-section .benefit-copy h3 {
+        font-size: .94rem;
+    }
+
+    .landing-benefits-section .benefit-copy p {
+        font-size: .83rem;
+    }
+
     .landing-cta {
         padding: 1.2rem !important;
     }
@@ -8424,8 +8839,12 @@ html.landing-reveal-enabled .landing-reveal.is-visible {
 
     .landing-example-card:hover,
     .landing-steps-section .how-step:hover,
+    .landing-steps-section .how-journey-bar .journey-node:hover,
+    .landing-benefits-section .landing-benefit-card:hover,
     .landing-actions .btn:hover,
-    .landing-cta .btn:hover {
+    .landing-cta:hover,
+    .landing-cta .btn:hover,
+    .landing-cta .btn:hover i {
         transform: none;
     }
 
@@ -8437,24 +8856,45 @@ html.landing-reveal-enabled .landing-reveal.is-visible {
 @media (prefers-reduced-motion: reduce) {
 
     html.landing-reveal-enabled .landing-reveal,
-    html.landing-reveal-enabled .landing-reveal.is-visible {
+    html.landing-reveal-enabled .landing-reveal.is-visible,
+    html.landing-reveal-enabled .landing-steps-section .how-step,
+    html.landing-reveal-enabled .landing-steps-section.is-visible .how-step,
+    html.landing-reveal-enabled .landing-benefits-section .landing-benefit-card,
+    html.landing-reveal-enabled .landing-benefits-section.is-visible .landing-benefit-card {
         transition: none;
+        transition-delay: 0ms;
         opacity: 1;
+        transform: none;
     }
 
-    .landing-example-card,
-    .landing-example-icon,
+    .landing-examples-section .landing-example-card,
+    .landing-examples-section .landing-example-card>span,
+    .landing-examples-section .landing-example-icon,
     .landing-steps-section .how-step,
+    .landing-steps-section .step-number,
     .landing-steps-section .step-icon,
+    .landing-steps-section .how-step h3,
+    .landing-steps-section .step-tags span,
+    .landing-benefits-section .landing-benefit-card,
+    .landing-benefits-section .benefit-icon,
+    .landing-benefits-section .benefit-copy h3,
     .landing-art .art-bubble,
     .landing-actions .btn,
-    .landing-cta .btn {
+    .landing-cta,
+    .landing-cta h2,
+    .landing-cta .btn,
+    .landing-cta .btn i {
         transition: none;
     }
 }
 
 .notification-actions .notification-read {
     min-height: 40px;
+}
+
+/* Auth pages: unify page background with the teal/mint palette used by auth-aside and form panels. */
+body.auth-page {
+    background: #eef5f4;
 }
 
 /* Small registration-only refinements; keep the existing layout. */

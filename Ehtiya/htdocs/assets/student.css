@@ -1128,6 +1128,157 @@ body.student-experience .request-detail-main {
 body.student-experience .request-action-panel {
     background: linear-gradient(145deg, #deeee7, #edf6f2 65%, #f7faf8);
 }
+
+/* Suggest Assistance Type Trigger, Modal & Feedback */
+body.student-experience .suggest-type-action-row {
+    margin-top: .55rem;
+}
+
+body.student-experience .suggest-type-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    padding: .42rem .82rem;
+    border: 1px solid #b6ddd0;
+    border-radius: var(--ehtiyaj-radius-sm, 10px);
+    background: var(--ehtiyaj-primary-very-light, #e9f7f3);
+    color: var(--ehtiyaj-primary-dark, #0f7667);
+    font-size: .84rem;
+    font-weight: 700;
+    line-height: 1.3;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+body.student-experience .suggest-type-trigger:hover {
+    border-color: var(--ehtiyaj-primary, #159b88);
+    background: #d8efe7;
+    color: var(--ehtiyaj-primary-dark, #0f7667);
+    transform: translateY(-1px);
+}
+
+body.student-experience .suggest-type-trigger:focus {
+    outline: none;
+}
+
+body.student-experience .suggest-type-trigger:focus-visible {
+    outline: none;
+    box-shadow: var(--ehtiyaj-ring, 0 0 0 .22rem rgba(21, 155, 136, .17));
+}
+
+body.student-experience .suggest-success-banner {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .65rem;
+    padding: .6rem .85rem;
+    border: 1px solid #b4d9c1;
+    border-radius: var(--ehtiyaj-radius-sm, 10px);
+    background: #e5f4eb;
+    color: #216845;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+body.student-experience .suggest-success-banner[hidden] {
+    display: none !important;
+}
+
+body.student-experience .ehtiyaj-modal .modal-content {
+    border: 1px solid #cce3da;
+    border-top: 4px solid var(--ehtiyaj-primary, #159b88);
+    border-radius: var(--ehtiyaj-radius-lg, 19px);
+    background: linear-gradient(155deg, #f3f9f6, #fbfdfc 55%, #fff);
+    box-shadow: var(--ehtiyaj-shadow-raised, 0 13px 30px rgba(16, 42, 67, .11));
+    overflow: hidden;
+}
+
+body.student-experience .ehtiyaj-modal .modal-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #d6e8e1;
+    background: linear-gradient(105deg, #dfeee7, #edf6f2);
+}
+
+body.student-experience .ehtiyaj-modal-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+}
+
+body.student-experience .ehtiyaj-modal-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: #d2ebe2;
+    color: var(--ehtiyaj-primary-dark, #0f7667);
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+body.student-experience .ehtiyaj-modal-subtitle {
+    color: #5b727b;
+    font-size: .8rem;
+}
+
+body.student-experience .ehtiyaj-modal .btn-close {
+    margin: 0;
+    margin-inline-start: auto;
+    padding: .55rem;
+    border-radius: 8px;
+    opacity: .72;
+}
+
+body.student-experience .ehtiyaj-modal .btn-close:hover {
+    opacity: 1;
+    background-color: rgba(15, 118, 103, .09);
+}
+
+body.student-experience .ehtiyaj-modal .btn-close:focus-visible {
+    box-shadow: var(--ehtiyaj-ring, 0 0 0 .22rem rgba(21, 155, 136, .17));
+}
+
+body.student-experience .ehtiyaj-modal .modal-body {
+    padding: 1.2rem 1.25rem;
+}
+
+body.student-experience .ehtiyaj-modal-textarea {
+    min-height: 110px;
+    resize: vertical;
+}
+
+body.student-experience .ehtiyaj-modal .modal-footer {
+    padding: .9rem 1.25rem;
+    border-top: 1px solid #d6e8e1;
+    background: #f5faf8;
+    gap: .55rem;
+}
+
+@media (max-width: 575.98px) {
+    body.student-experience .ehtiyaj-modal .modal-dialog {
+        margin: .75rem;
+        max-width: calc(100vw - 1.5rem);
+    }
+
+    body.student-experience .ehtiyaj-modal .modal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    body.student-experience .ehtiyaj-modal .modal-footer .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    body.student-experience .suggest-type-trigger {
+        width: 100%;
+        justify-content: center;
+        min-height: 42px;
+    }
+}
 body.student-experience .chat-context-card {
     background: linear-gradient(110deg, #dcefe6 0%, #ecf6f1 62%, #e5eef2 100%);
 }

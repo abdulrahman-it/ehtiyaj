@@ -19,6 +19,7 @@ function admin_log_action_label(string $action): string
         'change_major' => 'تغيير تخصص', 'review_report' => 'إغلاق بلاغ',
         'remove_request' => 'إزالة طلب', 'access_reported_conversation' => 'مراجعة محادثة مبلّغ عنها',
         'toggle' => 'تغيير حالة نوع مساعدة', 'review_suggestion' => 'مراجعة اقتراح نوع مساعدة',
+        'create' => 'إضافة', 'update' => 'تعديل',
         'add_major' => 'إضافة تخصص', 'toggle_major' => 'تغيير حالة تخصص',
     ][$action] ?? $action;
 }
@@ -89,13 +90,28 @@ if (!in_array($sensitivity, ['all', 'sensitive', 'normal'], true) || !in_array($
 }
 
 // Filter choices come from audit records, not a hard-coded list of hypothetical operations.
-$admins = $pdo->query("SELECT DISTINCT l.admin_id, COALESCE(u.full_name, CONCAT('مسؤول #', l.admin_id)) AS full_name FROM admin_logs l LEFT JOIN users u ON u.id=l.admin_id WHERE l.admin_id IS NOT NULL ORDER BY full_name, l.admin_id")->fetchAll();
-$actions = $pdo->query('SELECT DISTINCT action FROM admin_logs ORDER BY action')->fetchAll(PDO::FETCH_COLUMN);
-$entityTypes = $pdo->query('SELECT DISTINCT entity_type FROM admin_logs ORDER BY entity_type')->fetchAll(PDO::FETCH_COLUMN);
-$validAdminIds = array_map(static fn(array $row): string => (string)$row['admin_id'], $admins);
-if (($adminId !== '' && (!ctype_digit($adminId) || !in_array($adminId, $validAdminIds, true)))
-    || ($action !== '' && !in_array($action, $actions, true))
-    || ($entityType !== '' && !in_array($entityType, $entityTypes, true))) {
+$loadError = false;
+$statsError = false;
+$admins = [];
+$actions = [];
+$entityTypes = [];
+try {
+    $admins = $pdo->query("SELECT DISTINCT l.admin_id, COALESCE(u.full_name, CONCAT('مسؤول #', l.admin_id)) AS full_name FROM admin_logs l LEFT JOIN users u ON u.id=l.admin_id WHERE l.admin_id IS NOT NULL ORDER BY full_name, l.admin_id")->fetchAll();
+    $actions = $pdo->query('SELECT DISTINCT action FROM admin_logs ORDER BY action')->fetchAll(PDO::FETCH_COLUMN);
+    $entityTypes = $pdo->query('SELECT DISTINCT entity_type FROM admin_logs ORDER BY entity_type')->fetchAll(PDO::FETCH_COLUMN);
+} catch (Throwable $exception) {
+    error_log('[Ehtiyaj] Admin log filters load failed: ' . $exception->getMessage());
+    $loadError = true;
+}
+if (!$loadError) {
+    $validAdminIds = array_map(static fn(array $row): string => (string)$row['admin_id'], $admins);
+    if (($adminId !== '' && (!ctype_digit($adminId) || !in_array($adminId, $validAdminIds, true)))
+        || ($action !== '' && !in_array($action, $actions, true))
+        || ($entityType !== '' && !in_array($entityType, $entityTypes, true))) {
+        http_response_code(400);
+        exit('قيمة التصفية غير صالحة.');
+    }
+} elseif ($adminId !== '' && !ctype_digit($adminId)) {
     http_response_code(400);
     exit('قيمة التصفية غير صالحة.');
 }
@@ -130,7 +146,34 @@ if ($detailId !== '') {
         $entityId = $record['entity_id'] === null ? 0 : (int)$record['entity_id'];
         $info = [];
         $entityUrl = null;
-        if ($entityId > 0) {
+        if ((string)$record['entity_type'] === 'major') {
+            $catalog = major_catalog();
+            $majorName = '';
+            if (preg_match('/(?:إضافة تخصص جديد|تفعيل التخصص|تعطيل التخصص)\s*:\s*(.+?)(?:\s*—|$)/u', (string)$record['description'], $majorMatch)) {
+                $majorName = trim($majorMatch[1]);
+            }
+            $matchedMajor = null;
+            if ($majorName !== '') {
+                foreach ($catalog as $entry) {
+                    if (hash_equals($entry['name'], $majorName) || mb_strtolower($entry['name'], 'UTF-8') === mb_strtolower($majorName, 'UTF-8')) {
+                        $matchedMajor = $entry;
+                        break;
+                    }
+                }
+            }
+            if ($entityId > 0) {
+                $info[] = ['label' => 'معرّف التخصص', 'value' => '#' . $entityId];
+            }
+            if ($matchedMajor !== null) {
+                $info[] = ['label' => 'اسم التخصص', 'value' => $matchedMajor['name']];
+                $info[] = ['label' => 'الحالة الحالية', 'value' => $matchedMajor['active'] ? 'مفعل' : 'معطل'];
+            } elseif ($majorName !== '') {
+                $info[] = ['label' => 'اسم التخصص', 'value' => $majorName];
+            } else {
+                $info[] = ['label' => 'التخصصات المسجلة', 'value' => (string)count($catalog)];
+            }
+            $entityUrl = app_url('admin/majors.php');
+        } elseif ($entityId > 0) {
             switch ((string)$record['entity_type']) {
                 case 'user':
                     $lookup = $pdo->prepare("SELECT id,full_name,major,status,created_at FROM users WHERE id=? AND role='student'");
@@ -219,47 +262,76 @@ if ($detailId !== '') {
 }
 
 if (input_string('export', 'get') === 'csv') {
-    $exportQuery = $pdo->prepare('SELECT l.id,l.created_at,l.admin_id,COALESCE(u.full_name, \'مسؤول غير معروف\') AS full_name,l.action,l.entity_type,l.entity_id,l.description' . $joinSql . $whereSql . ' ORDER BY l.created_at DESC,l.id DESC');
-    $exportQuery->execute($params);
-    $csvSafe = static function ($value): string {
-        $value = (string)($value ?? '');
-        return preg_match('/^[\t\r ]*[=+\-@]/u', $value) ? "'" . $value : $value;
-    };
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="ehtiyaj-admin-logs-' . date('Y-m-d') . '.csv"');
-    header('Cache-Control: no-store');
-    echo "\xEF\xBB\xBF";
-    $output = fopen('php://output', 'wb');
-    fputcsv($output, ['رقم السجل', 'التاريخ والوقت', 'معرف المسؤول', 'المسؤول', 'العملية', 'نوع الكيان', 'معرف الكيان', 'الوصف', 'الحساسية'], ',', '"', '\\');
-    while ($row = $exportQuery->fetch(PDO::FETCH_ASSOC)) {
-        fputcsv($output, [
-            (int)$row['id'], $csvSafe($row['created_at']), $row['admin_id'], $csvSafe($row['full_name']),
-            $csvSafe(admin_log_action_label((string)$row['action'])), $csvSafe(admin_log_entity_label((string)$row['entity_type'])),
-            $row['entity_id'], $csvSafe($row['description']), admin_log_is_sensitive((string)$row['action'], (string)$row['entity_type']) ? 'حساسة' : 'عادية',
-        ], ',', '"', '\\');
+    try {
+        $exportQuery = $pdo->prepare('SELECT l.id,l.created_at,l.admin_id,COALESCE(u.full_name, \'مسؤول غير معروف\') AS full_name,l.action,l.entity_type,l.entity_id,l.description' . $joinSql . $whereSql . ' ORDER BY l.created_at DESC,l.id DESC');
+        $exportQuery->execute($params);
+        $csvSafe = static function ($value): string {
+            $value = (string)($value ?? '');
+            return preg_match('/^[\t\r ]*[=+\-@]/u', $value) ? "'" . $value : $value;
+        };
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="ehtiyaj-admin-logs-' . date('Y-m-d') . '.csv"');
+        header('Cache-Control: no-store');
+        echo "\xEF\xBB\xBF";
+        $output = fopen('php://output', 'wb');
+        fputcsv($output, ['رقم السجل', 'التاريخ والوقت', 'معرف المسؤول', 'المسؤول', 'العملية', 'نوع الكيان', 'معرف الكيان', 'الوصف', 'الحساسية'], ',', '"', '\\');
+        while ($row = $exportQuery->fetch(PDO::FETCH_ASSOC)) {
+            fputcsv($output, [
+                (int)$row['id'], $csvSafe($row['created_at']), $row['admin_id'], $csvSafe($row['full_name']),
+                $csvSafe(admin_log_action_label((string)$row['action'])), $csvSafe(admin_log_entity_label((string)$row['entity_type'])),
+                $row['entity_id'], $csvSafe($row['description']), admin_log_is_sensitive((string)$row['action'], (string)$row['entity_type']) ? 'حساسة' : 'عادية',
+            ], ',', '"', '\\');
+        }
+        fclose($output);
+        exit;
+    } catch (Throwable $exception) {
+        error_log('[Ehtiyaj] Admin logs CSV export failed: ' . $exception->getMessage());
+        http_response_code(500);
+        exit('تعذر تصدير سجلات الإدارة. حاول مرة أخرى لاحقاً.');
     }
-    fclose($output);
-    exit;
 }
 
-$countQuery = $pdo->prepare('SELECT COUNT(*)' . $joinSql . $whereSql);
-$countQuery->execute($params);
-$pagination = pagination_state((int)$countQuery->fetchColumn());
-$rowQuery = $pdo->prepare('SELECT l.id,l.created_at,l.admin_id,COALESCE(u.full_name, \'مسؤول غير معروف\') AS full_name,l.action,l.entity_type,l.entity_id,l.description' . $joinSql . $whereSql . ' ORDER BY l.created_at DESC,l.id DESC LIMIT ? OFFSET ?');
-foreach ($params as $index => $param) $rowQuery->bindValue($index + 1, $param, is_int($param) ? PDO::PARAM_INT : PDO::PARAM_STR);
-$rowQuery->bindValue(count($params) + 1, $pagination['per_page'], PDO::PARAM_INT);
-$rowQuery->bindValue(count($params) + 2, $pagination['offset'], PDO::PARAM_INT);
-$rowQuery->execute();
-$rows = $rowQuery->fetchAll(PDO::FETCH_ASSOC);
+$pagination = pagination_state(0);
+$rows = [];
+if (!$loadError) {
+    try {
+        $countQuery = $pdo->prepare('SELECT COUNT(*)' . $joinSql . $whereSql);
+        $countQuery->execute($params);
+        $pagination = pagination_state((int)$countQuery->fetchColumn());
+        $rowQuery = $pdo->prepare('SELECT l.id,l.created_at,l.admin_id,COALESCE(u.full_name, \'مسؤول غير معروف\') AS full_name,l.action,l.entity_type,l.entity_id,l.description' . $joinSql . $whereSql . ' ORDER BY l.created_at DESC,l.id DESC LIMIT ? OFFSET ?');
+        foreach ($params as $index => $param) $rowQuery->bindValue($index + 1, $param, is_int($param) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        $rowQuery->bindValue(count($params) + 1, $pagination['per_page'], PDO::PARAM_INT);
+        $rowQuery->bindValue(count($params) + 2, $pagination['offset'], PDO::PARAM_INT);
+        $rowQuery->execute();
+        $rows = $rowQuery->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $exception) {
+        error_log('[Ehtiyaj] Admin logs query failed: ' . $exception->getMessage());
+        $loadError = true;
+        $pagination = pagination_state(0);
+        $rows = [];
+    }
+}
 
-$stats = $pdo->query('SELECT COUNT(*) AS total, SUM(CASE WHEN created_at >= CURDATE() AND created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY) THEN 1 ELSE 0 END) AS today, COUNT(DISTINCT admin_id) AS admins, SUM(CASE WHEN created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) THEN 1 ELSE 0 END) AS last_week FROM admin_logs')->fetch(PDO::FETCH_ASSOC);
-$sensitiveCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_logs l WHERE ' . admin_log_sensitive_sql())->fetchColumn();
+$stats = ['total' => null, 'today' => null, 'admins' => null, 'last_week' => null];
+$sensitiveCount = null;
+try {
+    $fetchedStats = $pdo->query('SELECT COUNT(*) AS total, SUM(CASE WHEN created_at >= CURDATE() AND created_at < DATE_ADD(CURDATE(), INTERVAL 1 DAY) THEN 1 ELSE 0 END) AS today, COUNT(DISTINCT admin_id) AS admins, SUM(CASE WHEN created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) THEN 1 ELSE 0 END) AS last_week FROM admin_logs')->fetch(PDO::FETCH_ASSOC);
+    if (is_array($fetchedStats)) {
+        $stats = $fetchedStats;
+    } else {
+        $statsError = true;
+    }
+    $sensitiveCount = (int)$pdo->query('SELECT COUNT(*) FROM admin_logs l WHERE ' . admin_log_sensitive_sql())->fetchColumn();
+} catch (Throwable $exception) {
+    error_log('[Ehtiyaj] Admin log stats query failed: ' . $exception->getMessage());
+    $statsError = true;
+}
 $statCards = [
-    ['label' => 'إجمالي العمليات', 'value' => (int)$stats['total'], 'description' => 'كل السجلات المحفوظة', 'icon' => 'bi-journal-text', 'tone' => 'total'],
-    ['label' => 'عمليات اليوم', 'value' => (int)$stats['today'], 'description' => 'منذ بداية اليوم', 'icon' => 'bi-calendar2-check', 'tone' => 'today'],
-    ['label' => 'المسؤولون النشطون', 'value' => (int)$stats['admins'], 'description' => 'لديهم عمليات مسجلة', 'icon' => 'bi-people', 'tone' => 'admins'],
-    ['label' => 'عمليات حساسة', 'value' => $sensitiveCount, 'description' => 'تغييرات إدارية مهمة', 'icon' => 'bi-shield-exclamation', 'tone' => 'sensitive'],
-    ['label' => 'آخر 7 أيام', 'value' => (int)$stats['last_week'], 'description' => 'خلال الأيام السبعة الماضية', 'icon' => 'bi-calendar-week', 'tone' => 'week'],
+    ['label' => 'إجمالي العمليات', 'value' => $stats['total'] === null ? 'غير متاح' : (int)$stats['total'], 'description' => 'كل السجلات المحفوظة', 'icon' => 'bi-journal-text', 'tone' => 'total'],
+    ['label' => 'عمليات اليوم', 'value' => $stats['today'] === null ? 'غير متاح' : (int)$stats['today'], 'description' => 'منذ بداية اليوم', 'icon' => 'bi-calendar2-check', 'tone' => 'today'],
+    ['label' => 'المسؤولون النشطون', 'value' => $stats['admins'] === null ? 'غير متاح' : (int)$stats['admins'], 'description' => 'لديهم عمليات مسجلة', 'icon' => 'bi-people', 'tone' => 'admins'],
+    ['label' => 'عمليات حساسة', 'value' => $sensitiveCount === null ? 'غير متاح' : $sensitiveCount, 'description' => 'تغييرات إدارية مهمة', 'icon' => 'bi-shield-exclamation', 'tone' => 'sensitive'],
+    ['label' => 'آخر 7 أيام', 'value' => $stats['last_week'] === null ? 'غير متاح' : (int)$stats['last_week'], 'description' => 'خلال الأيام السبعة الماضية', 'icon' => 'bi-calendar-week', 'tone' => 'week'],
 ];
 $filterValues = ['q' => $term, 'admin_id' => $adminId, 'action' => $action, 'entity_type' => $entityType, 'sensitivity' => $sensitivity, 'date_from' => $dateFrom, 'date_to' => $dateTo];
 $viewUrl = static function (string $target) use ($filterValues): string {
@@ -270,6 +342,7 @@ header_ui('سجل الإدارة');
 ?>
 <?= admin_page_back_link('dashboard') ?>
 <?= admin_page_intro('سجل الإدارة', 'مركز لمتابعة العمليات الإدارية ومراجعة تفاصيلها.', 'clock-history') ?>
+<?php if ($loadError): ?><div class="alert alert-danger mb-3" role="alert"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> تعذر تحميل سجلات الإدارة. حاول مرة أخرى لاحقاً.</div><?php elseif ($statsError): ?><div class="alert alert-warning mb-3" role="alert">تعذر تحميل بعض إحصائيات السجل. حاول مرة أخرى لاحقاً.</div><?php endif; ?>
 
 <section class="admin-log-stat-grid" aria-label="ملخص نشاط الإدارة">
     <?php foreach ($statCards as $card): ?>

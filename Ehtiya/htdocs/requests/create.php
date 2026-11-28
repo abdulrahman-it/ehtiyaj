@@ -111,7 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <section class="request-form-section" aria-labelledby="request-info-title">
                 <div class="request-form-section-heading"><span class="request-form-step">01</span><div><h3 id="request-info-title">عن الطلب</h3><p>التصنيف الذي سيساعد الطلاب على العثور على احتياجك.</p></div></div>
                 <div class="request-form-grid">
-                    <div class="request-form-field"><label class="form-label" for="request-type">نوع المساعدة <span class="required" aria-hidden="true">*</span></label><select id="request-type" name="assistance_type_id" class="form-select" required><option value="">اختر نوعًا</option><?php foreach ($types as $t) {?><option value="<?=$t['id']?>"><?=e($t['name'])?></option><?php }?></select></div>
+                    <div class="request-form-field"><label class="form-label" for="request-type">نوع المساعدة <span class="required" aria-hidden="true">*</span></label><select id="request-type" name="assistance_type_id" class="form-select" required><option value="">اختر نوعًا</option><?php foreach ($types as $t) {?><option value="<?=$t['id']?>"><?=e($t['name'])?></option><?php }?></select><div class="suggest-type-action-row"><button type="button" class="suggest-type-trigger" data-bs-toggle="modal" data-bs-target="#suggestTypeModal"><i class="bi bi-plus-circle" aria-hidden="true"></i><span>اقتراح نوع مساعدة جديد</span></button><noscript><a class="suggest-type-trigger" href="<?= e(app_url('assistance-types/suggest.php?return_to=create')) ?>"><i class="bi bi-plus-circle" aria-hidden="true"></i><span>اقتراح نوع مساعدة جديد</span></a></noscript></div><div id="suggest-success-banner" class="suggest-success-banner" role="status" hidden><i class="bi bi-check-circle-fill" aria-hidden="true"></i><span id="suggest-success-text"></span></div></div>
                     <div class="request-form-field"><label class="form-label" for="request-subject">المادة <span class="optional-label">اختياري</span></label><input id="request-subject" name="subject" class="form-control" maxlength="180" placeholder="مثال: قواعد البيانات"></div>
                     <div class="request-form-field request-major-field"><label class="form-label" for="request-major">التخصص</label><input id="request-major" class="form-control" value="<?=e(me()['major'])?>" readonly><small class="form-text">يُسجل الطلب على تخصص حسابك.</small></div>
                 </div>
@@ -132,4 +132,148 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
     </div>
 </div>
+<div class="modal fade ehtiyaj-modal" id="suggestTypeModal" tabindex="-1" aria-labelledby="suggestTypeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="suggest-type-form" method="post" action="<?= e(app_url('assistance-types/suggest.php?return_to=create')) ?>" novalidate>
+                <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+                <div class="modal-header">
+                    <div class="ehtiyaj-modal-title-wrap">
+                        <span class="ehtiyaj-modal-icon"><i class="bi bi-lightbulb" aria-hidden="true"></i></span>
+                        <div>
+                            <h2 class="modal-title h5 mb-0" id="suggestTypeModalLabel">اقتراح نوع مساعدة جديد</h2>
+                            <p class="ehtiyaj-modal-subtitle mb-0">سيُراجع من إدارة المنصة قبل إتاحته للجميع</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="إغلاق"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="suggest-modal-alert" class="alert alert-danger py-2 px-3 small mb-3" role="alert" hidden></div>
+                    <div class="mb-3">
+                        <label class="form-label" for="modal-suggestion-name">اسم نوع المساعدة المقترح <span class="required" aria-hidden="true">*</span></label>
+                        <input id="modal-suggestion-name" name="name" class="form-control" minlength="2" maxlength="100" required placeholder="مثال: مراجعة اختبار" aria-describedby="modal-suggestion-name-help modal-suggestion-name-error">
+                        <div class="field-meta mt-1"><small id="modal-suggestion-name-help">مطلوب · من 2 إلى 100 حرف</small></div>
+                        <div id="modal-suggestion-name-error" class="invalid-feedback"></div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label" for="modal-suggestion-details">تفاصيل أو سبب الاقتراح <span class="optional-label">اختياري</span></label>
+                        <textarea id="modal-suggestion-details" name="details" class="form-control ehtiyaj-modal-textarea" rows="4" maxlength="1000" placeholder="اشرح باختصار سبب الحاجة لهذا النوع" aria-describedby="modal-suggestion-details-error"></textarea>
+                        <div id="modal-suggestion-details-error" class="invalid-feedback"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" id="suggest-submit-btn" class="btn btn-primary">
+                        <span class="spinner-border spinner-border-sm me-1" id="suggest-submit-spinner" hidden aria-hidden="true"></span>
+                        <span id="suggest-submit-label">إرسال الاقتراح</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+(() => {
+    const modalEl = document.getElementById('suggestTypeModal');
+    const form = document.getElementById('suggest-type-form');
+    const nameInput = document.getElementById('modal-suggestion-name');
+    const detailsInput = document.getElementById('modal-suggestion-details');
+    const nameErr = document.getElementById('modal-suggestion-name-error');
+    const detailsErr = document.getElementById('modal-suggestion-details-error');
+    const generalAlert = document.getElementById('suggest-modal-alert');
+    const submitBtn = document.getElementById('suggest-submit-btn');
+    const spinner = document.getElementById('suggest-submit-spinner');
+    const submitLabel = document.getElementById('suggest-submit-label');
+    const successBanner = document.getElementById('suggest-success-banner');
+    const successText = document.getElementById('suggest-success-text');
+    if (!modalEl || !form || !window.fetch) return;
+
+    let inFlight = false;
+
+    const clearErrors = () => {
+        if (generalAlert) { generalAlert.hidden = true; generalAlert.textContent = ''; }
+        [nameInput, detailsInput].forEach((el) => el && el.classList.remove('is-invalid'));
+        [nameErr, detailsErr].forEach((el) => { if (el) el.textContent = ''; });
+    };
+
+    const showFieldError = (field, message) => {
+        if (field === 'name' && nameInput && nameErr) {
+            nameInput.classList.add('is-invalid');
+            nameErr.textContent = message;
+            nameInput.focus();
+        } else if (field === 'details' && detailsInput && detailsErr) {
+            detailsInput.classList.add('is-invalid');
+            detailsErr.textContent = message;
+            detailsInput.focus();
+        } else if (generalAlert) {
+            generalAlert.textContent = message;
+            generalAlert.hidden = false;
+        }
+    };
+
+    modalEl.addEventListener('shown.bs.modal', () => {
+        clearErrors();
+        if (nameInput) nameInput.focus();
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', () => {
+        clearErrors();
+    });
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (inFlight) return;
+        clearErrors();
+
+        const nameVal = nameInput ? nameInput.value.trim() : '';
+        const detailsVal = detailsInput ? detailsInput.value.trim() : '';
+        if (nameVal.length < 2 || nameVal.length > 100) {
+            showFieldError('name', 'اسم النوع مطلوب (من 2 إلى 100 حرف).');
+            return;
+        }
+        if (detailsVal.length > 1000) {
+            showFieldError('details', 'تفاصيل الاقتراح يجب ألا تتجاوز 1000 حرف.');
+            return;
+        }
+
+        inFlight = true;
+        if (submitBtn) submitBtn.disabled = true;
+        if (spinner) spinner.hidden = false;
+        if (submitLabel) submitLabel.textContent = 'جاري الإرسال...';
+
+        try {
+            const response = await fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                body: new FormData(form),
+                credentials: 'same-origin'
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data || !data.ok) {
+                const msg = (data && data.error) ? data.error : 'تعذر إرسال الاقتراح. حاول مرة أخرى.';
+                showFieldError((data && data.field) ? data.field : 'general', msg);
+                return;
+            }
+            form.reset();
+            if (window.bootstrap?.Modal) {
+                window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            }
+            if (successBanner && successText) {
+                successText.textContent = data.message || 'تم إرسال اقتراحك، وسيتم مراجعته من إدارة المنصة';
+                successBanner.hidden = false;
+            }
+        } catch (err) {
+            showFieldError('general', 'تعذر الاتصال بالخادم. حاول مرة أخرى.');
+        } finally {
+            inFlight = false;
+            if (submitBtn) submitBtn.disabled = false;
+            if (spinner) spinner.hidden = true;
+            if (submitLabel) submitLabel.textContent = 'إرسال الاقتراح';
+        }
+    });
+})();
+</script>
 <?php footer_ui();?>

@@ -53,6 +53,112 @@ header_ui('الرئيسية');
     </div>
 </section>
 
+<section class="how-section landing-steps-section landing-reveal" aria-labelledby="how-title">
+    <div class="section-intro">
+        <span class="section-kicker"><i class="bi bi-compass" aria-hidden="true"></i> رحلة التعاون في المنصة</span>
+        <h2 id="how-title">كيف تعمل منصة احتياج؟</h2>
+        <p>خطوات بسيطة تجمع الطلاب لتبادل المعرفة ومساعدة بعضهم في الدراسة والمشاريع.</p>
+    </div>
+
+    <div class="how-journey-bar" aria-hidden="true">
+        <span class="journey-node is-active"><i class="bi bi-pencil-square"></i><span>طلب</span></span>
+        <span class="journey-line"></span>
+        <span class="journey-node"><i class="bi bi-hand-thumbs-up"></i><span>عروض</span></span>
+        <span class="journey-line"></span>
+        <span class="journey-node"><i class="bi bi-chat-dots"></i><span>تواصل</span></span>
+        <span class="journey-line"></span>
+        <span class="journey-node"><i class="bi bi-check2-circle"></i><span>إنجاز</span></span>
+    </div>
+
+    <div class="how-steps">
+        <article class="how-step">
+            <div class="step-head">
+                <span class="step-number">01</span>
+                <span class="step-label">الخطوة الأولى</span>
+            </div>
+            <span class="step-icon"><i class="bi bi-pencil-square" aria-hidden="true"></i></span>
+            <h3>أنشئ احتياجك</h3>
+            <p>أنشئ طلبًا جديدًا يتضمن العنوان ووصف المشكلة ونوع المساعدة والتخصص، مع إمكانية إرفاق صور توضيحية عند الحاجة.</p>
+            <div class="step-tags">
+                <span>وصف وتخصص</span>
+                <span>صور توضيحية</span>
+            </div>
+        </article>
+
+        <article class="how-step">
+            <div class="step-head">
+                <span class="step-number">02</span>
+                <span class="step-label">الخطوة الثانية</span>
+            </div>
+            <span class="step-icon"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i></span>
+            <h3>استقبل عروض المساعدة</h3>
+            <p>تظهر الطلبات للطلاب الآخرين لتصفحها والبحث بينها، ويستطيع الطالب المساعد إرسال عرض يوضح كيف يستطيع المساعدة.</p>
+            <div class="step-tags">
+                <span>تصفح وبحث</span>
+                <span>عروض الطلاب</span>
+            </div>
+        </article>
+
+        <article class="how-step">
+            <div class="step-head">
+                <span class="step-number">03</span>
+                <span class="step-label">الخطوة الثالثة</span>
+            </div>
+            <span class="step-icon"><i class="bi bi-chat-dots" aria-hidden="true"></i></span>
+            <h3>اختر المساعد وتواصل معه</h3>
+            <p>يراجع صاحب الطلب عروض المساعدة ويختار العرض المناسب له، لتُفتح محادثة خاصة بين الطالبين للتنسيق والتواصل.</p>
+            <div class="step-tags">
+                <span>اختيار العرض</span>
+                <span>محادثة خاصة</span>
+            </div>
+        </article>
+
+        <article class="how-step">
+            <div class="step-head">
+                <span class="step-number">04</span>
+                <span class="step-label">الخطوة الرابعة</span>
+            </div>
+            <span class="step-icon"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+            <h3>تعاون حتى الحل</h3>
+            <p>يتبادل الطالبان الرسائل والمعلومات ويعملان معًا للوصول إلى حل المشكلة، ويستطيع صاحب الطلب إكمال الطلب عند انتهاء المساعدة.</p>
+            <div class="step-tags">
+                <span>عمل مشترك</span>
+                <span>إكمال الطلب</span>
+            </div>
+        </article>
+    </div>
+</section>
+
+<section class="how-section landing-benefits-section landing-reveal" aria-labelledby="benefits-title">
+    <div class="section-intro">
+        <span class="section-kicker"><i class="bi bi-stars" aria-hidden="true"></i> ما تقدمه المنصة</span>
+        <h2 id="benefits-title">مساحة واحدة لتعاونك الأكاديمي</h2>
+    </div>
+    <div class="landing-benefits-grid">
+        <article class="landing-benefit-card">
+            <span class="benefit-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <div class="benefit-copy">
+                <h3>مساعدة طلابية مجانية</h3>
+                <p>تبادل المعرفة والخبرات دون مقابل مالي.</p>
+            </div>
+        </article>
+        <article class="landing-benefit-card">
+            <span class="benefit-icon"><i class="bi bi-chat-left-text" aria-hidden="true"></i></span>
+            <div class="benefit-copy">
+                <h3>تواصل مباشر</h3>
+                <p>محادثات خاصة بين الطالب المحتاج والطالب المساعد بعد قبول العرض.</p>
+            </div>
+        </article>
+        <article class="landing-benefit-card">
+            <span class="benefit-icon"><i class="bi bi-mortarboard" aria-hidden="true"></i></span>
+            <div class="benefit-copy">
+                <h3>تخصصات واحتياجات متنوعة</h3>
+                <p>طلب المساعدة في المواد الدراسية والمشاريع والأبحاث وغيرها.</p>
+            </div>
+        </article>
+    </div>
+</section>
+
 <section class="how-section landing-examples-section landing-reveal" aria-labelledby="examples-title">
     <div class="section-intro"><span class="section-kicker">ماذا يمكنك أن تطلب؟</span><h2 id="examples-title">احتياجات تبدأ بها الفكرة</h2><p>أمثلة توضيحية لما يمكن مشاركته، وليست طلبات منشورة.</p></div>
     <ul class="row g-3 list-unstyled mb-0 landing-example-list">
@@ -60,15 +166,6 @@ header_ui('الرئيسية');
             <li class="col-12 col-md-6 col-lg-4"><div class="card landing-example-card h-100 p-3"><span class="d-flex align-items-center gap-3"><i class="bi <?= e($exampleIcons[$index] ?? 'bi-chat-square-text') ?> landing-example-icon" aria-hidden="true"></i><span><?= e($example) ?></span></span></div></li>
         <?php endforeach; ?>
     </ul>
-</section>
-
-<section class="how-section landing-steps-section landing-reveal" aria-labelledby="how-title">
-    <div class="section-intro"><span class="section-kicker">كيف تعمل المنصة؟</span><h2 id="how-title">ثلاث خطوات للتعاون</h2><p>من وصف احتياجك إلى التعاون مع زملائك.</p></div>
-    <div class="how-steps">
-        <article class="how-step"><span class="step-number">01</span><span class="step-icon"><i class="bi bi-pencil-square" aria-hidden="true"></i></span><h3>أنشئ احتياجك</h3><p>اكتب طلبًا يشرح ما تحتاج إليه في الدراسة أو المشاريع.</p></article>
-        <article class="how-step"><span class="step-number">02</span><span class="step-icon"><i class="bi bi-hand-thumbs-up" aria-hidden="true"></i></span><h3>استقبل المساعدة</h3><p>راجع عروض الطلاب وتواصل بعد قبول العرض المناسب.</p></article>
-        <article class="how-step"><span class="step-number">03</span><span class="step-icon"><i class="bi bi-chat-dots" aria-hidden="true"></i></span><h3>أنجز احتياجك</h3><p>تابع المساعدة مع زميلك حتى الوصول إلى النتيجة المطلوبة.</p></article>
-    </div>
 </section>
 
 <section class="how-section landing-latest-section landing-reveal" aria-labelledby="latest-title">

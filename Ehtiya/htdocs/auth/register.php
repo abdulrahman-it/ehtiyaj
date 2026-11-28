@@ -70,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-header_ui('إنشاء حساب', true);
+header_ui('إنشاء حساب');
 ?>
 <section class="auth-layout auth-register-layout">
     <aside class="auth-aside">
@@ -159,4 +159,4 @@ document.getElementById('register-name')?.addEventListener('input', function () 
     this.value = Array.from(this.value).filter((character) => /\p{L}/u.test(character)).join('');
 });
 </script>
-<?php footer_ui(true); ?>
+<?php footer_ui(); ?>

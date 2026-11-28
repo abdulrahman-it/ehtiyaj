@@ -35,7 +35,7 @@ class HomepageStaticTests(unittest.TestCase):
     def test_examples_steps_and_states(self):
         self.assertIn('أمثلة توضيحية', HOME)
         self.assertIn('وليست طلبات منشورة', HOME)
-        for item in ('مشروع تخرج', 'برمجة', 'واجهة', 'الرياضيات', 'بحث أكاديمي', 'أنشئ احتياجك', 'استقبل المساعدة', 'أنجز احتياجك', 'بعد قبول العرض'):
+        for item in ('مشروع تخرج', 'برمجة', 'واجهة', 'الرياضيات', 'بحث أكاديمي', 'أنشئ احتياجك', 'استقبل عروض المساعدة', 'اختر المساعد وتواصل معه', 'تعاون حتى الحل', 'مساحة واحدة لتعاونك الأكاديمي', 'بعد قبول العرض'):
             self.assertIn(item, HOME)
         self.assertIn('elseif (!$latestRequests)', HOME)
         self.assertIn('if ($latestError)', HOME)

@@ -293,6 +293,33 @@ function status_badge(string $status): string
     return '<span class="status-badge status-' . e(status_class($status)) . '">' . e(status_label($status)) . '</span>';
 }
 
+/** Throttled DB sync of last_activity_at for verified active sessions (at most once per 10 minutes). */
+function sync_user_activity(int $userId, int $throttleSeconds = 600): void
+{
+    static $syncedThisRequest = false;
+    if ($syncedThisRequest || $userId <= 0 || empty($_SESSION['uid'])) {
+        return;
+    }
+    $now = time();
+    $lastSync = $_SESSION['last_db_activity_sync'] ?? null;
+    if (is_int($lastSync) && $lastSync <= $now && ($now - $lastSync) < $throttleSeconds) {
+        $syncedThisRequest = true;
+        return;
+    }
+    global $pdo;
+    if (!isset($pdo)) {
+        return;
+    }
+    try {
+        $statement = $pdo->prepare("UPDATE users SET last_activity_at = NOW() WHERE id = ? AND status = 'active'");
+        $statement->execute([$userId]);
+        $_SESSION['last_db_activity_sync'] = $now;
+        $syncedThisRequest = true;
+    } catch (Throwable $exception) {
+        error_log('[Ehtiyaj] Failed to sync user last_activity_at.');
+    }
+}
+
 /** Return the current authenticated user record, or null when signed out. */
 function me(): ?array
 {
@@ -307,12 +334,15 @@ function me(): ?array
     $fingerprint = $_SESSION['password_fingerprint'] ?? null;
     if (!$user || $user['status'] !== 'active' || !is_string($fingerprint)
         || !hash_equals(hash('sha256', (string)$user['password_hash']), $fingerprint)) {
-        unset($_SESSION['uid'], $_SESSION['password_fingerprint'], $_SESSION['auth_role'], $_SESSION['last_activity']);
+        unset($_SESSION['uid'], $_SESSION['password_fingerprint'], $_SESSION['auth_role'], $_SESSION['last_activity'], $_SESSION['last_db_activity_sync']);
         return null;
     }
     if (($_SESSION['auth_role'] ?? null) !== $user['role']) {
         session_regenerate_id(true);
         $_SESSION['auth_role'] = $user['role'];
+    }
+    if (function_exists('sync_user_activity')) {
+        sync_user_activity((int)$user['id']);
     }
     unset($user['password_hash']);
     return $user;
@@ -664,7 +694,7 @@ function header_ui(string $title = 'احتياج', bool $authLayout = false, ?ar
         <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
         <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link href="<?= e(app_url('assets/style.css?v=20261116-register-v2')) ?>" rel="stylesheet">
-        <?php if ($bodyClass === 'student-experience'): ?><link href="<?= e(app_url('assets/student.css')) ?>" rel="stylesheet"><?php elseif ($bodyClass === 'admin-experience'): ?><link href="<?= e(app_url('assets/admin.css?v=20261117-all-admin-headings-navy')) ?>" rel="stylesheet"><?php endif; ?>
+        <?php if ($bodyClass === 'student-experience'): ?><link href="<?= e(app_url('assets/student.css?v=20261128-student-suggest-v1')) ?>" rel="stylesheet"><?php elseif ($bodyClass === 'admin-experience'): ?><link href="<?= e(app_url('assets/admin.css?v=20261129-admin-sidebar-v2')) ?>" rel="stylesheet"><?php endif; ?>
     </head>
     <body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?>>
         <?php if ($authLayout): ?>
@@ -688,6 +718,83 @@ function header_ui(string $title = 'احتياج', bool $authLayout = false, ?ar
                 <?php endif; ?>
         <?php return; endif; ?>
         <a class="skip-link" href="#main-content">تجاوز إلى المحتوى</a>
+        <?php if ($bodyClass === 'admin-experience'): ?>
+            <?php
+            $adminSidebarLinks = [
+                ['admin/index.php', 'house-door-fill', 'الرئيسية', []],
+                ['admin/users.php', 'people', 'المستخدمون', ['/admin/user_view.php']],
+                ['admin/requests.php', 'journal-text', 'الطلبات', ['/admin/request_view.php']],
+                ['admin/reports.php', 'flag', 'البلاغات', ['/admin/report_view.php', '/admin/reported_conversation.php']],
+                ['admin/assistance_types.php', 'grid', 'أنواع المساعدة والاقتراحات', []],
+                ['admin/majors.php', 'mortarboard', 'التخصصات', []],
+                ['admin/logs.php', 'clock-history', 'سجل الإدارة', []],
+            ];
+            ?>
+            <script>try{if(window.innerWidth>=992&&localStorage.getItem('ehtiyaj_admin_sidebar_collapsed')==='1'){document.body.classList.add('admin-sidebar-collapsed');}}catch(e){}</script>
+            <div class="admin-mobile-bar">
+                <button type="button" class="admin-mobile-hamburger" id="admin-mobile-toggle" aria-label="فتح القائمة الجانبية" aria-controls="admin-sidebar" aria-expanded="false">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+                <a class="navbar-brand" href="<?= e(app_url('admin/index.php')) ?>" aria-label="احتياج — لوحة الإدارة">
+                    <span class="brand-symbol" aria-hidden="true">ا</span>
+                    <span class="brand-copy"><strong>احتياج</strong><small>إدارة المنصة</small></span>
+                </a>
+                <a class="admin-mobile-notif" href="<?= e(app_url('admin/notifications.php')) ?>" aria-label="<?= $unreadCount === null ? 'إشعارات الإدارة' : 'إشعارات الإدارة، غير المقروء ' . (int)$unreadCount ?>">
+                    <i class="bi bi-bell" aria-hidden="true"></i>
+                    <?php if ($unreadCount === null): ?><span class="admin-sidebar-badge">!</span><?php elseif ($unreadCount > 0): ?><span class="admin-sidebar-badge"><?= $unreadCount > 99 ? '99+' : (int)$unreadCount ?></span><?php endif; ?>
+                </a>
+            </div>
+            <div class="admin-sidebar-backdrop" id="admin-sidebar-backdrop" hidden></div>
+            <aside class="admin-sidebar" id="admin-sidebar" aria-label="قائمة لوحة الإدارة">
+                <div class="admin-sidebar-top">
+                    <a class="admin-sidebar-brand" href="<?= e(app_url('admin/index.php')) ?>" aria-label="احتياج — لوحة الإدارة">
+                        <span class="brand-symbol" aria-hidden="true">ا</span>
+                        <span class="brand-copy"><strong>احتياج</strong><small>EHTIYAJ</small></span>
+                    </a>
+                    <button type="button" class="admin-sidebar-toggle" id="admin-sidebar-collapse" aria-label="طي أو توسيع القائمة الجانبية" title="طي أو توسيع القائمة">
+                        <i class="bi bi-layout-sidebar-inset-reverse" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="admin-sidebar-close-mobile" id="admin-sidebar-close-mobile" aria-label="إغلاق القائمة الجانبية">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <nav class="admin-sidebar-nav" aria-label="روابط لوحة الإدارة">
+                    <?php foreach ($adminSidebarLinks as [$sPath, $sIcon, $sLabel, $sChildren]): ?>
+                        <?php $isCurrent = rtrim($currentAdminPath, '/') === '/' . $sPath || in_array($currentAdminPath, $sChildren, true); ?>
+                        <a class="admin-sidebar-link<?= $isCurrent ? ' is-current' : '' ?>" href="<?= e(app_url($sPath)) ?>" data-tooltip="<?= e($sLabel) ?>" title="<?= e($sLabel) ?>"<?= $isCurrent ? ' aria-current="page"' : '' ?>>
+                            <i class="bi bi-<?= e($sIcon) ?>" aria-hidden="true"></i>
+                            <span class="admin-sidebar-label"><?= e($sLabel) ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                    <a class="admin-sidebar-link<?= $adminNotificationsCurrent ? ' is-current' : '' ?>" href="<?= e(app_url('admin/notifications.php')) ?>" data-tooltip="إشعارات الإدارة والتنبيهات" title="إشعارات الإدارة والتنبيهات"<?= $adminNotificationsCurrent ? ' aria-current="page"' : '' ?>>
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        <span class="admin-sidebar-label">إشعارات الإدارة والتنبيهات</span>
+                        <?php if ($unreadCount === null): ?>
+                            <span class="admin-sidebar-badge" aria-label="تعذر تحميل العدد">!</span>
+                        <?php elseif ($unreadCount > 0): ?>
+                            <span class="admin-sidebar-badge"><?= $unreadCount > 99 ? '99+' : (int)$unreadCount ?></span>
+                        <?php endif; ?>
+                    </a>
+                </nav>
+                <div class="admin-sidebar-footer">
+                    <div class="admin-sidebar-user" title="<?= e($user['full_name']) ?>">
+                        <span class="user-avatar" aria-hidden="true"><?= e(mb_substr($user['full_name'], 0, 1)) ?></span>
+                        <span class="admin-sidebar-user-copy">
+                            <strong><?= e($user['full_name']) ?></strong>
+                            <small>إدارة المنصة</small>
+                        </span>
+                    </div>
+                    <form method="post" action="<?= e(app_url('auth/logout.php')) ?>" class="admin-sidebar-logout-form">
+                        <input type="hidden" name="csrf" value="<?= e(csrf()) ?>">
+                        <button class="admin-sidebar-logout" type="submit" data-tooltip="تسجيل الخروج" title="تسجيل الخروج" aria-label="تسجيل الخروج">
+                            <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                            <span class="admin-sidebar-label">تسجيل الخروج</span>
+                        </button>
+                    </form>
+                </div>
+            </aside>
+            <div class="admin-main-shell">
+        <?php else: ?>
         <header class="site-header topbar">
             <div class="container header-inner">
                 <a class="navbar-brand" href="<?= e(home_url($user)) ?>" aria-label="احتياج — الصفحة الرئيسية">
@@ -765,6 +872,7 @@ function header_ui(string $title = 'احتياج', bool $authLayout = false, ?ar
             <?php endif; ?>
             <div class="mobile-menu-foot">تعاون طلابي مجاني <i class="bi bi-heart-fill"></i></div>
         </aside>
+        <?php endif; ?>
 
         <main class="container py-4" id="main-content" tabindex="-1">
             <?php if (!empty($_SESSION['flash'])): ?>
@@ -853,6 +961,45 @@ function footer_ui(bool $compact = false): void
                     </div>
                 </div>
             </footer>
+            <?php if ($user && $user['role'] === 'admin'): ?>
+                </div>
+                <script>
+                (() => {
+                    const sidebar = document.getElementById('admin-sidebar');
+                    const collapseBtn = document.getElementById('admin-sidebar-collapse');
+                    const mobileToggle = document.getElementById('admin-mobile-toggle');
+                    const mobileClose = document.getElementById('admin-sidebar-close-mobile');
+                    const backdrop = document.getElementById('admin-sidebar-backdrop');
+                    if (!sidebar) return;
+
+                    const setMobileOpen = (open) => {
+                        document.body.classList.toggle('admin-sidebar-mobile-open', open);
+                        if (backdrop) backdrop.hidden = !open;
+                        if (mobileToggle) mobileToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    };
+
+                    if (collapseBtn) {
+                        collapseBtn.setAttribute('aria-expanded', document.body.classList.contains('admin-sidebar-collapsed') ? 'false' : 'true');
+                        collapseBtn.addEventListener('click', () => {
+                            const collapsed = document.body.classList.toggle('admin-sidebar-collapsed');
+                            collapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                            try { localStorage.setItem('ehtiyaj_admin_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) {}
+                        });
+                    }
+                    if (mobileToggle) mobileToggle.addEventListener('click', () => setMobileOpen(!document.body.classList.contains('admin-sidebar-mobile-open')));
+                    if (mobileClose) mobileClose.addEventListener('click', () => setMobileOpen(false));
+                    if (backdrop) backdrop.addEventListener('click', () => setMobileOpen(false));
+                    sidebar.querySelectorAll('a.admin-sidebar-link').forEach((link) => {
+                        link.addEventListener('click', () => { if (window.innerWidth < 992) setMobileOpen(false); });
+                    });
+                    document.addEventListener('keydown', (event) => {
+                        if (event.key === 'Escape' && document.body.classList.contains('admin-sidebar-mobile-open')) {
+                            setMobileOpen(false);
+                        }
+                    });
+                })();
+                </script>
+            <?php endif; ?>
         <?php endif; ?>
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
         <script src="<?= e(app_url('assets/app.js')) ?>"></script>

@@ -38,10 +38,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($user && $user['status'] === 'active' && $passwordMatches) {
             session_regenerate_id(true);
+            $now = time();
             $_SESSION['uid'] = $user['id'];
             $_SESSION['password_fingerprint'] = hash('sha256', (string)$user['password_hash']);
             $_SESSION['auth_role'] = $user['role'];
-            $_SESSION['last_activity'] = time();
+            $_SESSION['last_activity'] = $now;
+            try {
+                $activityUpdate = $pdo->prepare('UPDATE users SET last_login_at = NOW(), last_activity_at = NOW() WHERE id = ?');
+                $activityUpdate->execute([(int)$user['id']]);
+                $_SESSION['last_db_activity_sync'] = $now;
+            } catch (Throwable $exception) {
+                error_log('[Ehtiyaj] Failed to update login activity timestamps.');
+            }
             login_throttle_state($pairKey, 10, 900, 'reset');
             login_throttle_cleanup();
             go($user['role'] === 'admin' ? '/admin/index.php' : '/student/index.php');

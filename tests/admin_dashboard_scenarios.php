@@ -39,7 +39,7 @@ class AdminFakeStatement {
     function execute(array $p=[]): bool {
         $db=$this->db; $s=$this->sql; if ($db->fail) throw new PDOException('simulated write failure');
         if (str_starts_with($s,'SELECT COUNT(*) FROM users')) { $this->column=str_contains($s,'LIKE') ? $db->matchCount : $db->totalCount; }
-        elseif (str_starts_with($s,'SELECT id,full_name,email,major,status,created_at FROM users')) { }
+        elseif (str_starts_with($s,'SELECT id,full_name,email,major,status,last_activity_at,created_at FROM users')) { }
         elseif (str_starts_with($s,'SELECT status FROM users')) { $this->row=$db->users[$p[0]]??false; }
         elseif (str_starts_with($s,'SELECT major FROM users')) { $this->column=$db->users[$p[0]]['major']??false; }
         elseif (str_starts_with($s,'SELECT id FROM users')) { $this->row=$db->users[$p[0]]??false; }
@@ -47,8 +47,8 @@ class AdminFakeStatement {
         elseif (str_starts_with($s,'UPDATE users SET major=')) { [$v,$id]=$p; if (isset($db->users[$id]) && $db->users[$id]['major']!==$v) { $db->users[$id]['major']=$v; $this->count=1; } }
         elseif (str_starts_with($s,'INSERT INTO assistance_types')) { $db->types[3]=['name'=>$p[0],'is_active'=>1]; $this->count=1; }
         elseif (str_starts_with($s,'UPDATE assistance_types SET name=')) { [$v,$id]=$p; if (isset($db->types[$id]) && $db->types[$id]['name']!==$v) { $db->types[$id]['name']=$v; $this->count=1; } }
-        elseif (str_starts_with($s,'SELECT id FROM assistance_types')) { $this->row=$db->types[$p[0]]??false; }
-        elseif (str_starts_with($s,'SELECT is_active FROM assistance_types')) { $this->row=$db->types[$p[0]]??false; }
+        elseif (str_starts_with($s,'SELECT id FROM assistance_types') || str_starts_with($s,'SELECT id, name FROM assistance_types')) { $this->row=$db->types[$p[0]]??false; }
+        elseif (str_starts_with($s,'SELECT is_active FROM assistance_types') || str_starts_with($s,'SELECT is_active, name FROM assistance_types')) { $this->row=$db->types[$p[0]]??false; }
         elseif (str_starts_with($s,'UPDATE assistance_types SET is_active=')) { [$v,$id]=$p; if (isset($db->types[$id]) && $db->types[$id]['is_active']!==$v) { $db->types[$id]['is_active']=$v; $this->count=1; } }
         elseif (str_starts_with($s,'SELECT * FROM assistance_type_suggestions')) { $v=$db->suggestions[$p[0]]??false; if ($v && $v['status']==='pending') $this->row=$v; }
         elseif (str_starts_with($s,'SELECT id FROM assistance_type_suggestions')) { $this->row=$db->suggestions[$p[0]]??false; }

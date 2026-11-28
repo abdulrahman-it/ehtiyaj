@@ -57,8 +57,30 @@ $pdo = new TestPDO();
 $pdo->users = [7=>['id'=>7, 'role'=>'student', 'status'=>'active', 'password_hash'=>'test-hash'],
                8=>['id'=>8, 'role'=>'admin', 'status'=>'active', 'password_hash'=>'test-hash']];
 $pdo->notifications = [42=>['user_id'=>7,'is_read'=>0], 43=>['user_id'=>8,'is_read'=>0], 44=>['user_id'=>7,'is_read'=>1]];
+function extract_if_block(string $source, string $start): string {
+    $offset = strpos($source, $start);
+    if ($offset === false) throw new RuntimeException('Missing source marker: ' . $start);
+    $bracePos = strpos($source, '{', $offset);
+    if ($bracePos === false) throw new RuntimeException('Missing opening brace for: ' . $start);
+    $depth = 0;
+    $pos = $offset;
+    foreach (token_get_all('<?php ' . substr($source, $offset)) as $tok) {
+        $text = is_array($tok) ? $tok[1] : $tok;
+        if ($text === '<?php ') continue;
+        $pos += strlen($text);
+        if ($text === '{') {
+            $depth++;
+        } elseif ($text === '}' && --$depth === 0) {
+            return substr($source, $offset, $pos - $offset);
+        }
+    }
+    throw new RuntimeException('Unclosed block for: ' . $start);
+}
+if (!defined('BASE_URL')) define('BASE_URL', '');
+function input_string(string $name, string $src = 'post', string $default = ''): string { return $default; }
+function ui_context_url(string $path, array $params = []): string { return '/' . ltrim($path, '/'); }
 $source = file_get_contents($root . '/notifications/index.php');
-$post = source_part($source, "if (\$_SERVER['REQUEST_METHOD'] === 'POST') {", "\n\n\$count =");
+$post = extract_if_block($source, "if (\$_SERVER['REQUEST_METHOD'] === 'POST') {");
 $_SERVER['REQUEST_METHOD'] = 'POST';
 $csrfCase = $argv[1] ?? '';
 if (in_array($csrfCase, ['csrf-missing', 'csrf-invalid'], true)) {

@@ -8,10 +8,11 @@
 function admin_filter_values(): array
 {
     return [
-        'user_status' => ['active', 'suspended'],
+        'user_status' => ['active', 'suspended', 'deactivated'],
         'request_status' => ['receiving_offers', 'in_progress', 'completed', 'cancelled'],
         'moderation' => ['published', 'removed'],
         'report_status' => ['open', 'closed'],
+        'activity_state' => ['active_30', 'inactive_30_60', 'inactive_60_90', 'inactive_90_plus', 'never'],
     ];
 }
 

@@ -83,12 +83,6 @@ header_ui('لوحة الإدارة');
     </a>
 </section>
 
-<section class="admin-secondary-stats" aria-label="مؤشرات إضافية">
-    <?php foreach ($secondaryMetrics as $label => $value): ?>
-        <?php if ($label !== 'محادثات'): ?><div><span><?php if ($label === 'طلاب نشطون' || $label === 'طلاب موقوفون مؤقتًا'): ?><a href="<?= e(app_url('admin/users.php?user_status=' . ($label === 'طلاب نشطون' ? 'active' : 'suspended'))) ?>"><?= e($label) ?></a><?php else: ?><?= e($label) ?><?= in_array($label, ['طلبات مكتملة', 'طلبات ملغاة'], true) ? ' (كل حالات النشر)' : '' ?><?php endif; ?></span><strong><?= e($value === null ? 'غير متاح' : $value) ?></strong></div><?php endif; ?>
-    <?php endforeach; ?>
-</section>
-
 <div class="admin-workspace">
     <section class="admin-work-group">
         <div class="admin-group-heading"><span class="admin-group-icon"><i class="bi bi-people"></i></span><div><h2>إدارة المجتمع</h2><p>المستخدمون والطلبات وأنواع المساعدة.</p></div></div>
